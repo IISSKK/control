@@ -1,4 +1,3 @@
-"""Итоговая контрольная: Система учёта книг в библиотеке (ООП + SQLite3)."""
 from abc import ABC, abstractmethod
 import sqlite3
 from datetime import date
@@ -6,9 +5,7 @@ from datetime import date
 DB_NAME = "library.db"
 
 
-# ---------- 5. Декоратор ----------
 def log_execution(func):
-    """Выводит сообщение перед выполнением функции."""
 
     def wrapper(*args, **kwargs):
         print(f"[LOG] Выполнение метода: {func.__name__}")
@@ -17,26 +14,21 @@ def log_execution(func):
     return wrapper
 
 
-# ---------- 4. Mixin ----------
 class JsonExportMixin:
-    """Преобразует информацию об объекте в словарь."""
 
     def to_dict(self):
         result = {}
         for key, value in self.__dict__.items():
-            # '_Book__title' -> 'title', '_AudioBook__duration' -> 'duration'
             clean_key = key.split("__")[-1].lstrip("_")
             result[clean_key] = value
         return result
 
 
-# ---------- 2. Абстракция ----------
 class LibraryItem(ABC):
     def __init__(self, title):
         self.__title = None
-        self.title = title  # идёт через setter (проверка)
+        self.title = title
 
-    # Инкапсуляция: приватный атрибут + @property
     @property
     def title(self):
         return self.__title
@@ -52,7 +44,6 @@ class LibraryItem(ABC):
         pass
 
 
-# ---------- 1, 3. Book ----------
 class Book(JsonExportMixin, LibraryItem):
     def __init__(self, title: str, author: str, year: int):
         super().__init__(title)
@@ -75,7 +66,6 @@ class Book(JsonExportMixin, LibraryItem):
 
     @classmethod
     def from_data(cls, data: dict):
-        """Создание книги из готового набора данных (словаря)."""
         return cls(data["title"], data["author"], data["year"])
 
     def get_info(self):
@@ -96,7 +86,7 @@ class Book(JsonExportMixin, LibraryItem):
 class AudioBook(Book):
     def __init__(self, title: str, author: str, year: int, duration: int):
         super().__init__(title, author, year)
-        self.duration = duration  # длительность в минутах
+        self.duration = duration
 
     @classmethod
     def from_data(cls, data: dict):
@@ -107,16 +97,7 @@ class AudioBook(Book):
                 f"год: {self.year}, длительность: {self.duration} мин")
 
 
-# ---------- 6. Алгоритм поиска ----------
 def linear_search(books, title):
-    """Линейный поиск книги по названию.
-    Возвращает (найденная книга или None, количество проверок).
-
-    Почему O(n): в худшем случае (книги нет в списке или она последняя)
-    мы сравним название с каждым из n элементов. Количество операций
-    растёт прямо пропорционально размеру списка: 10 книг -> до 10 проверок,
-    1000 книг -> до 1000 проверок.
-    """
     checks = 0
     for book in books:
         checks += 1
@@ -125,18 +106,17 @@ def linear_search(books, title):
     return None, checks
 
 
-# ---------- 7. SQLite3 ----------
 class LibraryDB:
     def __init__(self, db_name=DB_NAME):
         self.conn = sqlite3.connect(db_name)
         self.conn.execute(
             """CREATE TABLE IF NOT EXISTS books (
-                   id INTEGER PRIMARY KEY AUTOINCREMENT,
-                   title TEXT NOT NULL,
-                   author TEXT NOT NULL,
-                   year INTEGER NOT NULL,
-                   duration INTEGER          -- NULL для обычной книги
-               )"""
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                author TEXT NOT NULL,
+                year INTEGER NOT NULL,
+                duration INTEGER
+            )"""
         )
         self.conn.commit()
 
@@ -152,7 +132,6 @@ class LibraryDB:
 
     @log_execution
     def get_all(self):
-        """Возвращает список кортежей (id, объект Book/AudioBook)."""
         rows = self.conn.execute(
             "SELECT id, title, author, year, duration FROM books ORDER BY id"
         ).fetchall()
@@ -185,7 +164,6 @@ class LibraryDB:
         self.conn.close()
 
 
-# ---------- Консольный интерфейс ----------
 def input_int(prompt):
     while True:
         try:
@@ -194,8 +172,7 @@ def input_int(prompt):
             print("Введите целое число.")
 
 
-def ask_book(old=None):
-    """Запрашивает данные книги, возвращает объект Book/AudioBook."""
+def ask_book():
     while True:
         try:
             title = input("Название: ")
